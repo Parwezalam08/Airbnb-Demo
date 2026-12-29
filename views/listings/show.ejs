@@ -1,0 +1,88 @@
+<% layout("/layouts/boilerplate") %>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.css" rel="stylesheet">
+<div class="row mt-3">
+    <div class="col-8 offset-2">
+        <h3><%= listing.title %></h3>
+    </div>
+    <div class="card col-6 offset-3 show-card">
+        <img src="<%= listing.image.url %>" class="card-img-top show-img" alt="listing_image">
+        <div class="card-body">
+            <p class="card-text">
+                <i>Owned by <%= listing.owner ? listing.owner.username : "unknown" %></i><br>
+                <%= listing.description %><br>
+                &#8377; <%= listing.price.toLocaleString("en-IN") %> / night<br>
+                <%= listing.location %><br>
+                <%= listing.country %>
+            </p>
+        </div>
+    </div>
+
+    <% if (currUser && listing.owner && listing.owner._id.equals(currUser._id)) { %>
+    <div class="btns col-6 offset-3 mb-3">
+        <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark edit-btn me-3">Edit</a>
+        <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE">
+            <button class="btn btn-dark">Delete</button>
+        </form>
+    </div>
+    <% } %>
+
+    <div class="col-8 offset-3 mb-3">
+        <hr>
+        <% if (currUser) { %>
+            <h4>Leave a Review</h4>
+            <form method="POST" action="/listings/<%= listing._id %>/reviews" novalidate class="needs-validation">
+                <div class="mb-3 mt-3">
+                    <label class="form-label d-block">Rating</label>
+                    <div class="rating">
+                        <% for (let i = 5; i >= 1; i--) { %>
+                            <input type="radio" id="star<%= i %>" name="review[rating]" value="<%= i %>" required>
+                            <label for="star<%= i %>" title="<%= i %> stars">&#9733;</label>
+                        <% } %>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="comment" class="form-label">Comments</label>
+                    <textarea name="review[comment]" id="comment" cols="30" rows="5" class="form-control" required></textarea>
+                    <div class="invalid-feedback">Please add some comments for review</div>
+                </div>
+                <button class="btn btn-outline-dark">Submit</button>
+            </form>
+            <hr>
+        <% } else { %>
+            <p><a href="/login">Log in</a> to leave a review.</p>
+        <% } %>
+
+        <h4>All Reviews</h4>
+        <% if (listing.reviews.length === 0) { %>
+            <p>No reviews yet.</p>
+        <% } %>
+        <div class="row">
+            <% for (let review of listing.reviews) { %>
+                <div class="review-card col-5 ms-3 mb-3">
+                    <h6>@<%= review.author ? review.author.username : "anonymous" %></h6>
+                    <p class="stars"><%= "★".repeat(review.rating) + "☆".repeat(5 - review.rating) %></p>
+                    <p><%= review.comment %></p>
+                    <% if (currUser && review.author && review.author._id.equals(currUser._id)) { %>
+                        <form method="POST" action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE">
+                            <button class="btn btn-sm btn-dark">Delete</button>
+                        </form>
+                    <% } %>
+                </div>
+            <% } %>
+        </div>
+    </div>
+
+    <% if (listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length === 2) { %>
+    <div class="col-8 offset-3 mb-3">
+        <h3>Where you'll be</h3>
+        <div id="map"
+            data-token="<%= mapToken %>"
+            data-lng="<%= listing.geometry.coordinates[0] %>"
+            data-lat="<%= listing.geometry.coordinates[1] %>"
+            data-title="<%= listing.title %>"
+            data-location="<%= listing.location %>, <%= listing.country %>"></div>
+    </div>
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.js"></script>
+    <script src="/js/map.js"></script>
+    <% } %>
+</div>
